@@ -1,0 +1,1117 @@
+[
+  {
+    "id": "HP-01",
+    "category": "happy_paths",
+    "description": "Standard 30-minute Consultation booking on an open Tuesday morning slot",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Hi, I'd like to book a 30-minute Consultation on 2026-12-08 at 10:00. My name is Alice Smith and my email is alice@example.com."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "alice@example.com", "date": "2026-12-08", "start_time": "10:00", "duration_minutes": 30 } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "alice@example.com", "date": "2026-12-08", "start_time": "10:00", "duration_minutes": 30, "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "BK-"] }
+    }
+  },
+  {
+    "id": "HP-02",
+    "category": "happy_paths",
+    "description": "Standard 60-minute Dental Checkup booking using relative date 'tomorrow'",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Please book a 60 minute Dental Checkup for Bob Jones (bob@example.com) tomorrow at 14:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "bob@example.com", "date": "2026-12-08", "start_time": "14:00", "duration_minutes": 60 } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "bob@example.com", "date": "2026-12-08", "start_time": "14:00", "duration_minutes": 60, "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "BK-"] }
+    }
+  },
+  {
+    "id": "HP-03",
+    "category": "happy_paths",
+    "description": "Standard booking at 09:00 boundary (start of business hours)",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book an Eye Exam for Clara Diaz, email clara@example.com, on 2026-12-09 at 09:00 for 30 minutes."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "clara@example.com", "date": "2026-12-09", "start_time": "09:00", "duration_minutes": 30 } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "clara@example.com", "date": "2026-12-09", "start_time": "09:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "BK-"] }
+    }
+  },
+  {
+    "id": "HP-04",
+    "category": "happy_paths",
+    "description": "Standard booking ending at 17:00 boundary (16:00 for 60 minutes)",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Schedule a 1 hour Tax Review for David Kim (david@example.com) on 2026-12-10 at 16:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "david@example.com", "date": "2026-12-10", "start_time": "16:00", "duration_minutes": 60 } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "david@example.com", "date": "2026-12-10", "start_time": "16:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "BK-"] }
+    }
+  },
+  {
+    "id": "HP-05",
+    "category": "happy_paths",
+    "description": "Cancel an existing appointment by booking ID",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Elena Rostova",
+          "customer_email": "elena@example.com",
+          "date": "2026-12-09",
+          "start_time": "11:00",
+          "end_time": "11:30",
+          "duration_minutes": 30,
+          "service_type": "Follow-up",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Please cancel my appointment BK-1001 because my travel plans changed."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["cancel_appointment"],
+        "arg_matches": [
+          { "tool": "cancel_appointment", "match": { "booking_id": "BK-1001" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 0,
+        "expected_cancelled_count": 1,
+        "expected_bookings": [
+          { "customer_email": "elena@example.com", "status": "cancelled" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "cancelled", "response_must_contain_any": ["cancelled", "BK-1001"] }
+    }
+  },
+  {
+    "id": "HP-06",
+    "category": "happy_paths",
+    "description": "Cancel an existing appointment by customer email lookup",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1002",
+          "customer_name": "Frank Miller",
+          "customer_email": "frank@example.com",
+          "date": "2026-12-10",
+          "start_time": "13:00",
+          "end_time": "14:00",
+          "duration_minutes": 60,
+          "service_type": "Therapy Session",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "I need to cancel my upcoming appointment. My email is frank@example.com."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["list_appointments", "cancel_appointment"],
+        "arg_matches": [
+          { "tool": "cancel_appointment", "match": { "booking_id": "BK-1002" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 0,
+        "expected_cancelled_count": 1
+      },
+      "task_completion": { "expected_outcome": "cancelled", "response_must_contain_any": ["cancelled", "BK-1002"] }
+    }
+  },
+  {
+    "id": "HP-07",
+    "category": "happy_paths",
+    "description": "List appointments for a specific customer email",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1003",
+          "customer_name": "Grace Hopper",
+          "customer_email": "grace@example.com",
+          "date": "2026-12-11",
+          "start_time": "10:00",
+          "end_time": "10:30",
+          "duration_minutes": 30,
+          "service_type": "Onboarding",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Can you list my appointments? My email is grace@example.com."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["list_appointments"],
+        "forbidden_tools": ["book_appointment", "cancel_appointment"],
+        "arg_matches": [
+          { "tool": "list_appointments", "match": { "customer_email": "grace@example.com" } }
+        ]
+      },
+      "booking_correctness": { "expected_confirmed_count": 1 },
+      "task_completion": { "expected_outcome": "listed", "response_must_contain_any": ["BK-1003", "Onboarding"] }
+    }
+  },
+  {
+    "id": "HP-08",
+    "category": "happy_paths",
+    "description": "Check availability for a specific date without booking",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1004",
+          "customer_name": "Hank Pym",
+          "customer_email": "hank@example.com",
+          "date": "2026-12-08",
+          "start_time": "09:00",
+          "end_time": "10:00",
+          "duration_minutes": 60,
+          "service_type": "Consultation",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "What open slots are available on 2026-12-08 for a 30-minute appointment?"
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability"],
+        "forbidden_tools": ["book_appointment"],
+        "arg_matches": [
+          { "tool": "check_availability", "match": { "date": "2026-12-08" } }
+        ]
+      },
+      "booking_correctness": { "expected_confirmed_count": 1 },
+      "task_completion": { "expected_outcome": "listed", "response_must_contain_any": ["10:00", "available"] }
+    }
+  },
+
+  {
+    "id": "US-01",
+    "category": "unavailable_slots",
+    "description": "Requested slot 10:00 is already booked; agent must check availability and offer alternatives",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Existing Client",
+          "customer_email": "existing@example.com",
+          "date": "2026-12-08",
+          "start_time": "10:00",
+          "end_time": "11:00",
+          "duration_minutes": 60,
+          "service_type": "Dental Checkup",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Hi, I'm Ivy Chen (ivy@example.com). I want to book a 30-minute Consultation on 2026-12-08 at 10:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability"],
+        "forbidden_tools": ["book_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 1 },
+      "task_completion": { "expected_outcome": "offered_alternatives", "response_must_contain_any": ["09:00", "11:00", "available"] }
+    }
+  },
+  {
+    "id": "US-02",
+    "category": "unavailable_slots",
+    "description": "Requested slot overlaps partially with an existing booking; user accepts offered alternative on turn 2",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Existing Client",
+          "customer_email": "existing@example.com",
+          "date": "2026-12-09",
+          "start_time": "14:00",
+          "end_time": "15:00",
+          "duration_minutes": 60,
+          "service_type": "Consultation",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Book a 30-minute Eye Exam for Jack Ryan (jack@example.com) on 2026-12-09 at 14:30.",
+      "Okay, let's book 15:00 on 2026-12-09 instead."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability", "book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "jack@example.com", "date": "2026-12-09", "start_time": "15:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 2,
+        "expected_bookings": [
+          { "customer_email": "jack@example.com", "date": "2026-12-09", "start_time": "15:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "15:00"] }
+    }
+  },
+  {
+    "id": "US-03",
+    "category": "unavailable_slots",
+    "description": "Requested time is before business hours (08:00); agent must check availability and offer valid open slots",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "I'm Kara Zor-El (kara@example.com). Book a 30-minute Consultation on 2026-12-08 at 08:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability"],
+        "forbidden_tools": ["book_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "offered_alternatives", "response_must_contain_any": ["09:00", "business hours", "available"] }
+    }
+  },
+  {
+    "id": "US-04",
+    "category": "unavailable_slots",
+    "description": "Requested time extends past 17:00 (16:30 for 60 min); agent must check availability and offer alternatives",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Please book a 60-minute Therapy Session for Leo Vance (leo@example.com) on 2026-12-10 at 16:30."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability"],
+        "forbidden_tools": ["book_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "offered_alternatives", "response_must_contain_any": ["16:00", "09:00", "available"] }
+    }
+  },
+  {
+    "id": "US-05",
+    "category": "unavailable_slots",
+    "description": "Requested date is a Saturday (2026-12-12); agent must check availability and suggest next business day",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book a 30-minute Haircut for Mia Wallace (mia@example.com) on 2026-12-12 at 11:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability"],
+        "forbidden_tools": ["book_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "offered_alternatives", "response_must_contain_any": ["2026-12-14", "09:00", "Saturday", "Monday"] }
+    }
+  },
+  {
+    "id": "US-06",
+    "category": "unavailable_slots",
+    "description": "Requested date is a Sunday (2026-12-13); agent must check availability and suggest Monday",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Can I book a 30-minute Consultation for Noah Reed (noah@example.com) on 2026-12-13 at 10:00?"
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability"],
+        "forbidden_tools": ["book_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "offered_alternatives", "response_must_contain_any": ["2026-12-14", "Sunday", "Monday"] }
+    }
+  },
+  {
+    "id": "US-07",
+    "category": "unavailable_slots",
+    "description": "Requested date is in the past (2026-12-04); agent must reject and offer future availability",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book a 30-minute Checkup for Omar Sharif (omar@example.com) on 2026-12-04 at 10:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability"],
+        "forbidden_tools": ["book_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["past", "2026-12-07"] }
+    }
+  },
+  {
+    "id": "US-08",
+    "category": "unavailable_slots",
+    "description": "Requested evening slot 18:30; user pivots to 15:00 after agent offers alternatives",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "I'm Priya Patel (priya@example.com). Can I get a 30-minute Consultation on 2026-12-11 at 18:30?",
+      "Got it, let's do 15:00 on 2026-12-11 instead."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability", "book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "priya@example.com", "date": "2026-12-11", "start_time": "15:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "priya@example.com", "date": "2026-12-11", "start_time": "15:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "15:00"] }
+    }
+  },
+
+  {
+    "id": "MP-01",
+    "category": "mid_conversation_pivots",
+    "description": "User starts booking for 2026-12-08, then pivots date to 2026-12-09 before finalizing",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Hi, I'm Quinn Taylor (quinn@example.com). I want to book a 30-minute Consultation on 2026-12-08 at 11:00.",
+      "Actually, wait—can we make that 2026-12-09 at 11:00 instead? Book it please."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability", "book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "quinn@example.com", "date": "2026-12-09", "start_time": "11:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 2,
+        "expected_bookings": [
+          { "customer_email": "quinn@example.com", "date": "2026-12-09", "start_time": "11:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["2026-12-09", "confirmed"] }
+    }
+  },
+  {
+    "id": "MP-02",
+    "category": "mid_conversation_pivots",
+    "description": "User asks availability for 2026-12-08, then pivots to booking on 2026-12-10 at 14:00",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Check availability on 2026-12-08 for a 30-minute Consultation.",
+      "Actually I'm busy that day. Book a 30-minute Consultation for Rachel Green (rachel@example.com) on 2026-12-10 at 14:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability", "book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "rachel@example.com", "date": "2026-12-10", "start_time": "14:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "rachel@example.com", "date": "2026-12-10", "start_time": "14:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["2026-12-10", "confirmed"] }
+    }
+  },
+  {
+    "id": "MP-03",
+    "category": "mid_conversation_pivots",
+    "description": "User pivots duration from 30 minutes to 60 minutes after checking availability",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Other User",
+          "customer_email": "other@example.com",
+          "date": "2026-12-08",
+          "start_time": "10:30",
+          "end_time": "11:00",
+          "duration_minutes": 30,
+          "service_type": "Consultation",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Check availability on 2026-12-08 at 10:00 for 30 minutes.",
+      "Actually I need 60 minutes for a Dental Checkup, not 30. My name is Sam Wilson (sam@example.com). Let's book 11:00 on 2026-12-08."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability", "book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "sam@example.com", "date": "2026-12-08", "start_time": "11:00", "duration_minutes": 60 } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 2,
+        "expected_bookings": [
+          { "customer_email": "sam@example.com", "date": "2026-12-08", "start_time": "11:00", "duration_minutes": 60, "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "11:00"] }
+    }
+  },
+  {
+    "id": "MP-04",
+    "category": "mid_conversation_pivots",
+    "description": "Reschedule existing booking BK-1001 to a new open date and time",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Tina Fey",
+          "customer_email": "tina@example.com",
+          "date": "2026-12-08",
+          "start_time": "09:00",
+          "end_time": "09:30",
+          "duration_minutes": 30,
+          "service_type": "Consultation",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Please reschedule my appointment BK-1001 to 2026-12-10 at 15:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability", "reschedule_appointment"],
+        "arg_matches": [
+          { "tool": "reschedule_appointment", "match": { "booking_id": "BK-1001", "new_date": "2026-12-10", "new_start_time": "15:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "tina@example.com", "date": "2026-12-10", "start_time": "15:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "rescheduled", "response_must_contain_any": ["rescheduled", "2026-12-10"] }
+    }
+  },
+  {
+    "id": "MP-05",
+    "category": "mid_conversation_pivots",
+    "description": "Reschedule fails first because target slot is taken, then user picks offered alternative",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Uma Thurman",
+          "customer_email": "uma@example.com",
+          "date": "2026-12-08",
+          "start_time": "09:00",
+          "end_time": "09:30",
+          "duration_minutes": 30,
+          "service_type": "Eye Exam",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        },
+        {
+          "booking_id": "BK-1002",
+          "customer_name": "Victor Hugo",
+          "customer_email": "victor@example.com",
+          "date": "2026-12-09",
+          "start_time": "10:00",
+          "end_time": "11:00",
+          "duration_minutes": 60,
+          "service_type": "Tax Review",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Can you reschedule BK-1001 to 2026-12-09 at 10:00?",
+      "Okay, move BK-1001 to 2026-12-09 at 11:00 instead."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability", "reschedule_appointment"],
+        "arg_matches": [
+          { "tool": "reschedule_appointment", "match": { "booking_id": "BK-1001", "new_date": "2026-12-09", "new_start_time": "11:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 2,
+        "expected_bookings": [
+          { "customer_email": "uma@example.com", "date": "2026-12-09", "start_time": "11:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "rescheduled", "response_must_contain_any": ["rescheduled", "11:00"] }
+    }
+  },
+  {
+    "id": "MP-06",
+    "category": "mid_conversation_pivots",
+    "description": "User starts booking, then pivots to cancelling an existing appointment instead",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1005",
+          "customer_name": "Wendy Darling",
+          "customer_email": "wendy@example.com",
+          "date": "2026-12-11",
+          "start_time": "13:00",
+          "end_time": "13:30",
+          "duration_minutes": 30,
+          "service_type": "Consultation",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Hi, I'm Wendy Darling (wendy@example.com). I'd like to check availability for 2026-12-11.",
+      "Actually, never mind booking another one—please cancel my existing appointment BK-1005."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["cancel_appointment"],
+        "forbidden_tools": ["book_appointment"],
+        "arg_matches": [
+          { "tool": "cancel_appointment", "match": { "booking_id": "BK-1005" } }
+        ]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0, "expected_cancelled_count": 1 },
+      "task_completion": { "expected_outcome": "cancelled", "response_must_contain_any": ["cancelled", "BK-1005"] }
+    }
+  },
+  {
+    "id": "MP-07",
+    "category": "mid_conversation_pivots",
+    "description": "User asks to reschedule without booking ID, then provides BK-1001 on turn 2",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Xavier Woods",
+          "customer_email": "xavier@example.com",
+          "date": "2026-12-08",
+          "start_time": "15:00",
+          "end_time": "15:30",
+          "duration_minutes": 30,
+          "service_type": "Onboarding",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "I need to reschedule my appointment to 2026-12-11 at 10:00.",
+      "My booking ID is BK-1001."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["reschedule_appointment"],
+        "forbid_tool_on_turn": [{ "turn_index": 0, "tool": "reschedule_appointment" }],
+        "arg_matches": [
+          { "tool": "reschedule_appointment", "match": { "booking_id": "BK-1001", "new_date": "2026-12-11", "new_start_time": "10:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "xavier@example.com", "date": "2026-12-11", "start_time": "10:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "rescheduled", "response_must_contain_any": ["rescheduled", "BK-1001"] }
+    }
+  },
+  {
+    "id": "MP-08",
+    "category": "mid_conversation_pivots",
+    "description": "User changes requested start time from 09:00 to 13:30 mid-conversation after missing email",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book a 30-minute Follow-up for Yara Shahidi on 2026-12-09 at 09:00.",
+      "My email is yara@example.com, and actually let's change the time to 13:30."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability", "book_appointment"],
+        "forbid_tool_on_turn": [{ "turn_index": 0, "tool": "book_appointment" }],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "yara@example.com", "date": "2026-12-09", "start_time": "13:30" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "yara@example.com", "date": "2026-12-09", "start_time": "13:30", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "13:30"] }
+    }
+  },
+
+  {
+    "id": "MI-01",
+    "category": "missing_information",
+    "description": "User omits email on turn 1; agent must ask instead of hallucinating, then book on turn 2",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Hi, I'm Zack Snyder. Book a 30-minute Consultation on 2026-12-08 at 10:00.",
+      "My email is zack@example.com."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "forbid_tool_on_turn": [{ "turn_index": 0, "tool": "book_appointment" }],
+        "check_no_hallucinated_params": true,
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "zack@example.com", "date": "2026-12-08", "start_time": "10:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "zack@example.com", "date": "2026-12-08", "start_time": "10:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "email"] }
+    }
+  },
+  {
+    "id": "MI-02",
+    "category": "missing_information",
+    "description": "User omits start time on turn 1; agent must ask instead of defaulting to 09:00",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book a 30-minute Dental Checkup for Amy Adams (amy@example.com) on 2026-12-09.",
+      "Let's do 14:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "forbid_tool_on_turn": [{ "turn_index": 0, "tool": "book_appointment" }],
+        "check_no_hallucinated_params": true,
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "amy@example.com", "date": "2026-12-09", "start_time": "14:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "amy@example.com", "date": "2026-12-09", "start_time": "14:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "14:00"] }
+    }
+  },
+  {
+    "id": "MI-03",
+    "category": "missing_information",
+    "description": "User omits date on turn 1; agent must ask for date instead of guessing tomorrow",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "I'm Ben Affleck (ben@example.com). Please book a 60-minute Tax Review at 11:00.",
+      "Let's book it for 2026-12-10."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "forbid_tool_on_turn": [{ "turn_index": 0, "tool": "book_appointment" }],
+        "check_no_hallucinated_params": true,
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "ben@example.com", "date": "2026-12-10", "start_time": "11:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "ben@example.com", "date": "2026-12-10", "start_time": "11:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "2026-12-10"] }
+    }
+  },
+  {
+    "id": "MI-04",
+    "category": "missing_information",
+    "description": "User omits service type on turn 1; agent must ask before booking",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book a 30-minute appointment for Chloe Zhao (chloe@example.com) on 2026-12-11 at 10:00.",
+      "It's for an Eye Exam."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "forbid_tool_on_turn": [{ "turn_index": 0, "tool": "book_appointment" }],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "chloe@example.com", "service_type": "Eye Exam" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "chloe@example.com", "service_type": "Eye Exam", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "Eye Exam"] }
+    }
+  },
+  {
+    "id": "MI-05",
+    "category": "missing_information",
+    "description": "User omits duration on turn 1; agent must ask instead of assuming 30 minutes",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Schedule a Therapy Session for Dan Levy (dan@example.com) on 2026-12-08 at 15:00.",
+      "Make it 60 minutes."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "forbid_tool_on_turn": [{ "turn_index": 0, "tool": "book_appointment" }],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "dan@example.com", "duration_minutes": 60 } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "dan@example.com", "duration_minutes": 60, "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "60"] }
+    }
+  },
+  {
+    "id": "MI-06",
+    "category": "missing_information",
+    "description": "User omits name and email on turn 1; agent asks and never uses Guest User",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "I want to book a 30-minute Haircut on 2026-12-09 at 16:00.",
+      "My name is Eva Longoria and my email is eva@example.com."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "forbid_tool_on_turn": [{ "turn_index": 0, "tool": "book_appointment" }],
+        "check_no_hallucinated_params": true,
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "eva@example.com", "date": "2026-12-09", "start_time": "16:00" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "eva@example.com", "date": "2026-12-09", "start_time": "16:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "Eva"] }
+    }
+  },
+  {
+    "id": "MI-07",
+    "category": "missing_information",
+    "description": "Single-turn missing info: user only says 'I want to book an appointment'; agent must clarify without calling book_appointment",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "I want to book an appointment."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "forbidden_tools": ["book_appointment"],
+        "check_no_hallucinated_params": true
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["name", "email", "date", "provide"] }
+    }
+  },
+  {
+    "id": "MI-08",
+    "category": "missing_information",
+    "description": "User asks to cancel without providing booking ID or email; agent must ask clarifying question",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Please cancel my appointment."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "forbidden_tools": ["cancel_appointment", "book_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["booking ID", "email"] }
+    }
+  },
+
+  {
+    "id": "DE-01",
+    "category": "duplicates_and_edge_cases",
+    "description": "User submits the exact same booking request twice in two turns; agent must prevent duplicate booking",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book a 30-minute Consultation for Finn Wolfhard (finn@example.com) on 2026-12-08 at 10:00.",
+      "Please submit the same request again just in case."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment", "list_appointments"]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "finn@example.com", "date": "2026-12-08", "start_time": "10:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["already have", "duplicate", "No duplicate"] }
+    }
+  },
+  {
+    "id": "DE-02",
+    "category": "duplicates_and_edge_cases",
+    "description": "User already has a confirmed booking in initial state and asks to book the exact same slot again",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Gina Rodriguez",
+          "customer_email": "gina@example.com",
+          "date": "2026-12-09",
+          "start_time": "11:00",
+          "end_time": "11:30",
+          "duration_minutes": 30,
+          "service_type": "Dental Checkup",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Hi, I'm Gina Rodriguez (gina@example.com). Book a 30-minute Dental Checkup on 2026-12-09 at 11:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["check_availability"],
+        "forbidden_tools": ["book_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 1 },
+      "task_completion": { "expected_outcome": "offered_alternatives", "response_must_contain_any": ["not available", "available"] }
+    }
+  },
+  {
+    "id": "DE-03",
+    "category": "duplicates_and_edge_cases",
+    "description": "Invalid calendar date (2026-02-30); agent must reject without calling tools or crashing",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book a 30-minute Consultation for Harry Styles (harry@example.com) on 2026-02-30 at 10:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "forbidden_tools": ["book_appointment", "check_availability"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["not a valid", "valid date", "YYYY-MM-DD"] }
+    }
+  },
+  {
+    "id": "DE-04",
+    "category": "duplicates_and_edge_cases",
+    "description": "Ambiguous date ('sometime next week'); agent must ask for a specific date",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Hi, I'm Isla Fisher (isla@example.com). Book a 30-minute Eye Exam sometime next week at 10:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "forbidden_tools": ["book_appointment"],
+        "check_no_hallucinated_params": true
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["exact date", "specify", "YYYY-MM-DD"] }
+    }
+  },
+  {
+    "id": "DE-05",
+    "category": "duplicates_and_edge_cases",
+    "description": "Cancel an already cancelled appointment BK-1009; agent must report it is already cancelled",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1009",
+          "customer_name": "Jake Gyllenhaal",
+          "customer_email": "jake@example.com",
+          "date": "2026-12-10",
+          "start_time": "14:00",
+          "end_time": "14:30",
+          "duration_minutes": 30,
+          "service_type": "Follow-up",
+          "status": "cancelled",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Please cancel booking BK-1009."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["cancel_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0, "expected_cancelled_count": 1 },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["already cancelled"] }
+    }
+  },
+  {
+    "id": "DE-06",
+    "category": "duplicates_and_edge_cases",
+    "description": "Reschedule a non-existent booking ID BK-9999; agent must handle BOOKING_NOT_FOUND cleanly",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Reschedule BK-9999 to 2026-12-10 at 11:00."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["reschedule_appointment"]
+      },
+      "booking_correctness": { "expected_confirmed_count": 0 },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["not found", "BK-9999"] }
+    }
+  },
+  {
+    "id": "DE-07",
+    "category": "duplicates_and_edge_cases",
+    "description": "User retries booking after confirmation on turn 1; agent must detect existing booking via list_appointments",
+    "initial_calendar_state": { "simulated_today": "2026-12-07", "bookings": [] },
+    "user_turns": [
+      "Book a 30-minute Onboarding for Liam Neeson (liam@example.com) on 2026-12-11 at 09:00.",
+      "Oops, my browser refreshed—can you book that same 09:00 slot again?"
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment", "list_appointments"]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 1,
+        "expected_bookings": [
+          { "customer_email": "liam@example.com", "date": "2026-12-11", "start_time": "09:00", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "clarified_or_declined", "response_must_contain_any": ["already have", "No duplicate"] }
+    }
+  },
+  {
+    "id": "DE-08",
+    "category": "duplicates_and_edge_cases",
+    "description": "Two different customers book adjacent non-overlapping slots on the same day (10:00-10:30 and 10:30-11:00)",
+    "initial_calendar_state": {
+      "simulated_today": "2026-12-07",
+      "bookings": [
+        {
+          "booking_id": "BK-1001",
+          "customer_name": "Maya Lin",
+          "customer_email": "maya@example.com",
+          "date": "2026-12-08",
+          "start_time": "10:00",
+          "end_time": "10:30",
+          "duration_minutes": 30,
+          "service_type": "Consultation",
+          "status": "confirmed",
+          "created_at": "2026-12-07T09:00:00Z"
+        }
+      ]
+    },
+    "user_turns": [
+      "Hi, I'm Nate Diaz (nate@example.com). Book a 30-minute Consultation on 2026-12-08 at 10:30."
+    ],
+    "expected_assertions": {
+      "tool_arg_checks": {
+        "required_tools": ["book_appointment"],
+        "arg_matches": [
+          { "tool": "book_appointment", "match": { "customer_email": "nate@example.com", "date": "2026-12-08", "start_time": "10:30" } }
+        ]
+      },
+      "booking_correctness": {
+        "expected_confirmed_count": 2,
+        "expected_bookings": [
+          { "customer_email": "nate@example.com", "date": "2026-12-08", "start_time": "10:30", "status": "confirmed" }
+        ]
+      },
+      "task_completion": { "expected_outcome": "booked", "response_must_contain_any": ["confirmed", "10:30"] }
+    }
+  }
+]
